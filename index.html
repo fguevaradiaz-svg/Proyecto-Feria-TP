@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -132,6 +133,20 @@
             50% { transform: translateX(3px); }
             75% { transform: translateX(-3px); }
         }
+        
+        /* Estilos para la nueva escala de severidad */
+        #severity-arrow {
+            width: 0; 
+            height: 0; 
+            border-top: 10px solid transparent;
+            border-bottom: 10px solid transparent;
+            border-right: 10px solid #334155; /* Color inicial de la flecha */
+            position: absolute;
+            left: -20px; /* Posiciona la flecha a la izquierda de la escala */
+            top: 50%; /* Posición inicial, se actualizará con JS */
+            transform: translateY(-50%);
+            transition: top 0.5s ease-in-out, border-right-color 0.5s ease-in-out;
+        }
     </style>
 </head>
 <body class="bg-gray-50 text-gray-800">
@@ -178,27 +193,50 @@
                 <p class="text-slate-500 mb-6">Introduce los datos para ver el resultado.</p>
                 <div id="error-message" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4" role="alert">
                     <strong class="font-bold">¡Error!</strong>
-                    <span class="block sm:inline">Por favor, completa todos los campos.</span>
+                    <span id="error-text" class="block sm:inline">Por favor, completa todos los campos.</span>
                 </div>
                 <div class="space-y-4">
+                    <!-- Datos Demográficos -->
                     <input type="number" id="age" placeholder="Edad" min="1" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <input type="number" id="weight" placeholder="Peso (kg)" min="1" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <input type="number" id="height" placeholder="Altura (cm)" min="1" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <input type="text" id="subjectName" placeholder="Nombre del sujeto" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    
+                    <!-- Datos de Consumo -->
                     <select id="drugType" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         <option value="" disabled selected>Selecciona tipo de sustancia</option>
+                        <option value="tussi">Tussi</option>
                         <option value="alcohol">Alcohol</option>
-                        <option value="tabaco">Tabaco</option>
-                        <option value="marihuana">Marihuana</option>
                         <option value="cocaina">Cocaína</option>
                         <option value="pasta_base">Pasta Base</option>
-                        <option value="extasis">Éxtasis (MDMA)</option>
-                        <option value="benzodiazepinas">Benzodiazepinas (sin receta)</option>
-                        <option value="inhalantes">Inhalantes</option>
                         <option value="ketamina">Ketamina</option>
-                        <option value="hongos">Hongos Alucinógenos</option>
+                        <option value="clonazepam">Clonazepam</option>
+                        <option value="extasis">Éxtasis</option>
+                        <option value="marihuana">Marihuana</option>
+                        <option value="tabaco">Tabaco</option>
+                        <option value="fentanilo">Fentanilo</option>
                     </select>
-                    <input type="number" id="dose" placeholder="Dosis (g)" min="0" step="0.1" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div class="relative">
+                        <input type="number" id="dose" placeholder="Dosis" min="0" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 pr-16">
+                        <span id="dose-unit" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500">g</span>
+                    </div>
+                    <select id="timeFrame" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="" disabled selected>¿En cuánto tiempo consumirás la dosis?</option>
+                        <option value="day">En un día</option>
+                        <option value="week">En una semana</option>
+                        <option value="month">En un mes</option>
+                    </select>
+
+                    <!-- Experiencia Previa -->
+                    <select id="experience" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="" disabled selected>¿Tienes experiencia previa con esta sustancia?</option>
+                        <option value="first_time">Es mi primera vez</option>
+                        <option value="experienced">Ya he consumido antes</option>
+                    </select>
+                    <div id="previous-dose-container" class="hidden">
+                        <input type="number" id="previousDose" placeholder="Dosis anterior aprox." min="0" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    
                     <button onclick="simulate()" class="w-full bg-indigo-600 text-white font-bold p-3 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-300">
                         Simular
                     </button>
@@ -207,22 +245,35 @@
             <!-- Resultado del Simulador -->
             <div class="bg-white p-6 md:p-8 rounded-2xl shadow-lg flex flex-col items-center justify-center text-center">
                 <h2 id="result-title" class="text-xl font-bold text-slate-800 mb-4">Esperando simulación...</h2>
-                <div id="character-container-sim" class="h-48 w-48 flex items-center justify-center">
-                    <svg id="character-simulator" width="100" height="150" viewBox="0 0 100 150" class="state-normal">
-                        <g id="figure" fill="none" stroke="#334155" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
-                            <circle id="head" cx="50" cy="25" r="20" class="transition-colors duration-500"/>
-                            <line id="torso" x1="50" y1="45" x2="50" y2="100" class="transition-colors duration-500"/>
-                            <line id="arm-left" x1="50" y1="60" x2="20" y2="90" class="transition-colors duration-500"/>
-                            <line id="arm-right" x1="50" y1="60" x2="80" y2="90" class="transition-colors duration-500"/>
-                            <line id="leg-left" x1="50" y1="100" x2="20" y2="140" class="transition-colors duration-500"/>
-                            <line id="leg-right" x1="50" y1="100" x2="80" y2="140" class="transition-colors duration-500"/>
-                        </g>
-                    </svg>
+                
+                <div class="w-full flex items-center justify-center gap-8 md:gap-12 mb-4">
+                    <!-- Contenedor del Personaje -->
+                    <div id="character-container-sim" class="h-56 w-40 flex items-center justify-center">
+                        <svg id="character-simulator" width="100" height="150" viewBox="0 0 100 150" class="state-normal">
+                            <g id="figure" fill="none" stroke="#334155" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+                                <circle id="head" cx="50" cy="25" r="20" class="transition-colors duration-500"/>
+                                <line id="torso" x1="50" y1="45" x2="50" y2="100" class="transition-colors duration-500"/>
+                                <line id="arm-left" x1="50" y1="60" x2="20" y2="90" class="transition-colors duration-500"/>
+                                <line id="arm-right" x1="50" y1="60" x2="80" y2="90" class="transition-colors duration-500"/>
+                                <line id="leg-left" x1="50" y1="100" x2="20" y2="140" class="transition-colors duration-500"/>
+                                <line id="leg-right" x1="50" y1="100" x2="80" y2="140" class="transition-colors duration-500"/>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <!-- Escala de Severidad -->
+                    <div class="relative py-2">
+                        <div id="severity-arrow"></div>
+                        <div id="severity-scale" class="flex flex-col gap-1 text-white text-xs font-bold rounded-lg overflow-hidden">
+                            <!-- Los niveles se generan con JS -->
+                        </div>
+                    </div>
                 </div>
-                <div id="status" class="mt-4 text-slate-600 min-h-[6em] flex items-center justify-center">
+
+                <div id="status" class="mt-4 text-slate-600 min-h-[4em] flex items-center justify-center">
                     <p>Los resultados de la simulación aparecerán aquí.</p>
                 </div>
-                <button id="show-analysis-button" class="mt-6 px-6 py-3 text-lg font-semibold text-white bg-gray-500 rounded-full shadow-md hover:bg-gray-600 focus:outline-none focus:ring-4 focus:ring-gray-300 transition-all duration-300">
+                <button id="show-analysis-button" class="mt-4 px-6 py-2 text-base font-semibold text-white bg-gray-500 rounded-full shadow-md hover:bg-gray-600 focus:outline-none focus:ring-4 focus:ring-gray-300 transition-all duration-300">
                     Ver Análisis de Datos
                 </button>
             </div>
@@ -239,7 +290,7 @@
             <div class="bg-white p-6 rounded-2xl shadow-lg">
                 <h3 class="text-2xl font-bold text-gray-800 mb-4">Consumo del Último Año en Escolares (Chile)</h3>
                 <div class="h-80"><canvas id="prevalenceChart"></canvas></div>
-                <p class="text-sm text-gray-600 mt-4">Fuente: Proyecciones basadas en el XV Estudio Nacional de Drogas en Población Escolar, SENDA.</p>
+                <p class="text-sm text-gray-600 mt-4">Fuente: XIII Estudio Nacional de Drogas en Población Escolar (2019), SENDA.</p>
             </div>
             <div class="bg-white p-6 rounded-2xl shadow-lg">
                 <h3 class="text-2xl font-bold text-gray-800 mb-4">Percepción de Riesgo</h3>
@@ -261,7 +312,7 @@
     <footer class="bg-gray-800 text-white mt-16">
         <div class="container mx-auto px-6 py-8 text-center">
             <p class="font-bold text-lg">La mejor decisión es una decisión informada.</p>
-            <p class="text-sm text-gray-400 mt-2">Fuente: XV Estudio Nacional de Drogas en Población Escolar (2023), SENDA. La información es poder.</p>
+            <p class="text-sm text-gray-400 mt-2">Fuente: XIII Estudio Nacional de Drogas en Población Escolar (2019), SENDA. La información es poder.</p>
         </div>
     </footer>
 
@@ -281,6 +332,7 @@
         
         const body = document.body;
         const characterContainer = document.querySelector('.character-container');
+        const storyContent = document.getElementById('story-content');
         const stageTitle = document.getElementById('stage-title');
         const stageText = document.getElementById('stage-text');
         const decisionButtons = document.getElementById('decision-buttons');
@@ -288,31 +340,129 @@
 
         let chartsInitialized = false;
 
-        // --- Lógica de la Historia (sin cambios) ---
+        // --- Lógica de la Historia ---
         const storyStates = {
-            'initial': { title: "La Curiosidad y la Presión Social", text: "Un amigo te ofrece algo 'para divertirte'. La curiosidad es grande, pero la decisión es tuya. ¿Qué harás?", className: "stage-0", bgColor: "var(--color-light-bg)", textColor: "#1A202C", choices: [{ text: "Aceptar", next: "path_neg_1" }, { text: "Rechazar", next: "path_pos_1" }] },
-            'path_neg_1': { title: "El Primer Contacto", text: "La sensación es momentánea, pero la puerta al riesgo se abre. El personaje muestra un ligero cambio. ¿Continuar?", className: "stage-1", choices: [{ text: "Continuar consumiendo", next: "path_neg_2" }, { text: "Buscar ayuda ahora", next: "path_rec_1" }] },
-            'path_neg_2': { title: "Cambios Visibles", text: "El consumo es más frecuente. El cuerpo y la mente sufren. La energía disminuye. ¿Qué sigue?", className: "stage-2", choices: [{ text: "Seguir en el mismo camino", next: "path_neg_3" }, { text: "Intentar dejarlo", next: "path_rec_1" }] },
-            'path_neg_3': { title: "Aislamiento", text: "Tus amigos y familia notan el cambio. Te alejas de ellos. La sustancia se vuelve tu único refugio.", className: "stage-3", choices: [{ text: "Profundizar en el consumo", next: "path_neg_4" }, { text: "Pedir ayuda desesperadamente", next: "path_rec_2" }] },
-            'path_neg_4': { title: "Pérdida de Control", text: "Ya no controlas el consumo, él te controla a ti. Tu salud física y mental está en grave peligro.", className: "stage-4", choices: [{ text: "Rendirse a la adicción", next: "path_neg_end" }, { text: "Luchar por última vez", next: "path_rec_3" }] },
-            'path_neg_end': { title: "Consecuencias Graves", text: "El camino oscuro te ha llevado a un punto crítico. La salud, las relaciones y el futuro están comprometidos. Este es un final, pero no tiene por qué ser el tuyo.", className: "stage-5" },
-            'path_pos_1': { title: "Una Decisión Valiente", text: "Rechazar la oferta te hace sentir fuerte y en control. Has protegido tu bienestar. ¿Qué haces para celebrarlo?", className: "stage-pos-1", choices: [{ text: "Practicar tu hobby favorito", next: "path_pos_2" }, { text: "Hablar con un amigo de confianza", next: "path_pos_2" }] },
-            'path_pos_2': { title: "Fortaleciendo Vínculos", text: "Inviertes tu tiempo en actividades saludables y relaciones positivas. Te sientes más feliz y con más energía.", className: "stage-pos-2", choices: [{ text: "Fijar nuevas metas personales", next: "path_pos_3" }, { text: "Ayudar a un amigo", next: "path_pos_3" }] },
-            'path_pos_3': { title: "Un Futuro Brillante", text: "Tus buenas decisiones han construido un presente sólido y un futuro lleno de posibilidades. Eres el dueño de tu vida.", className: "stage-pos-3", next: "path_pos_end" },
-            'path_pos_end': { title: "El Poder de Elegir", text: "Has demostrado que la mejor decisión es cuidarse a uno mismo. Tu camino está lleno de salud y oportunidades.", className: "stage-pos-3" },
-            'path_rec_1': { title: "El Primer Paso a la Recuperación", text: "Admitir que necesitas ayuda es un acto de valentía. Buscas apoyo en amigos, familia o profesionales.", className: "stage-rec-1", choices: [{ text: "Asistir a terapia", next: "path_rec_2" }, { text: "Apoyarse en la familia", next: "path_rec_2" }] },
-            'path_rec_2': { title: "El Proceso de Sanar", text: "La recuperación es un camino con altibajos, pero cada día es una victoria. Estás recuperando tu vida.", className: "stage-rec-2", choices: [{ text: "Continuar con el tratamiento", next: "path_rec_3" }, { text: "Recaer, pero volver a intentarlo", next: "path_rec_1" }] },
-            'path_rec_3': { title: "Una Nueva Oportunidad", text: "Has superado la adversidad. Ahora usas tu experiencia para construir un futuro mejor y quizás ayudar a otros.", className: "stage-rec-3", next: "path_pos_end" }
+            'initial': {
+                title: "La Curiosidad y la Presión Social",
+                text: "Un amigo te ofrece algo 'para divertirte'. La curiosidad es grande, pero la decisión es tuya. ¿Qué harás?",
+                className: "stage-0",
+                bgColor: "var(--color-light-bg)",
+                textColor: "#1A202C",
+                choices: [
+                    { text: "Aceptar", next: "path_neg_1", aria: "Aceptar la droga y continuar por el camino negativo." },
+                    { text: "Rechazar", next: "path_pos_1", aria: "Rechazar la droga y elegir un camino positivo." }
+                ]
+            },
+            'path_neg_1': {
+                title: "El Primer Contacto",
+                text: "La sensación es momentánea, pero la puerta al riesgo se abre. El personaje muestra un ligero cambio. ¿Continuar?",
+                className: "stage-1",
+                choices: [
+                    { text: "Continuar consumiendo", next: "path_neg_2" },
+                    { text: "Buscar ayuda ahora", next: "path_rec_1" }
+                ]
+            },
+            'path_neg_2': {
+                title: "Cambios Visibles",
+                text: "El consumo es más frecuente. El cuerpo y la mente sufren. La energía disminuye. ¿Qué sigue?",
+                className: "stage-2",
+                choices: [
+                    { text: "Seguir en el mismo camino", next: "path_neg_3" },
+                    { text: "Intentar dejarlo", next: "path_rec_1" }
+                ]
+            },
+            'path_neg_3': {
+                title: "Aislamiento",
+                text: "Tus amigos y familia notan el cambio. Te alejas de ellos. La sustancia se vuelve tu único refugio.",
+                className: "stage-3",
+                choices: [
+                    { text: "Profundizar en el consumo", next: "path_neg_4" },
+                    { text: "Pedir ayuda desesperadamente", next: "path_rec_2" }
+                ]
+            },
+            'path_neg_4': {
+                title: "Pérdida de Control",
+                text: "Ya no controlas el consumo, él te controla a ti. Tu salud física y mental está en grave peligro.",
+                className: "stage-4",
+                choices: [
+                    { text: "Rendirse a la adicción", next: "path_neg_end" },
+                    { text: "Luchar por última vez", next: "path_rec_3" }
+                ]
+            },
+            'path_neg_end': {
+                title: "Consecuencias Graves",
+                text: "El camino oscuro te ha llevado a un punto crítico. La salud, las relaciones y el futuro están comprometidos. Este es un final, pero no tiene por qué ser el tuyo.",
+                className: "stage-5"
+            },
+            'path_pos_1': {
+                title: "Una Decisión Valiente",
+                text: "Rechazar la oferta te hace sentir fuerte y en control. Has protegido tu bienestar. ¿Qué haces para celebrarlo?",
+                className: "stage-pos-1",
+                choices: [
+                    { text: "Practicar tu hobby favorito", next: "path_pos_2" },
+                    { text: "Hablar con un amigo de confianza", next: "path_pos_2" }
+                ]
+            },
+            'path_pos_2': {
+                title: "Fortaleciendo Vínculos",
+                text: "Inviertes tu tiempo en actividades saludables y relaciones positivas. Te sientes más feliz y con más energía.",
+                className: "stage-pos-2",
+                choices: [
+                    { text: "Fijar nuevas metas personales", next: "path_pos_3" },
+                    { text: "Ayudar a un amigo", next: "path_pos_3" }
+                ]
+            },
+            'path_pos_3': {
+                title: "Un Futuro Brillante",
+                text: "Tus buenas decisiones han construido un presente sólido y un futuro lleno de posibilidades. Eres el dueño de tu vida.",
+                className: "stage-pos-3",
+                next: "path_pos_end"
+            },
+            'path_pos_end': {
+                title: "El Poder de Elegir",
+                text: "Has demostrado que la mejor decisión es cuidarse a uno mismo. Tu camino está lleno de salud y oportunidades.",
+                className: "stage-pos-3"
+            },
+            'path_rec_1': {
+                title: "El Primer Paso a la Recuperación",
+                text: "Admitir que necesitas ayuda es un acto de valentía. Buscas apoyo en amigos, familia o profesionales.",
+                className: "stage-rec-1",
+                choices: [
+                    { text: "Asistir a terapia", next: "path_rec_2" },
+                    { text: "Apoyarse en la familia", next: "path_rec_2" }
+                ]
+            },
+            'path_rec_2': {
+                title: "El Proceso de Sanar",
+                text: "La recuperación es un camino con altibajos, pero cada día es una victoria. Estás recuperando tu vida.",
+                className: "stage-rec-2",
+                choices: [
+                    { text: "Continuar con el tratamiento", next: "path_rec_3" },
+                    { text: "Recaer, pero volver a intentarlo", next: "path_rec_1" }
+                ]
+            },
+            'path_rec_3': {
+                title: "Una Nueva Oportunidad",
+                text: "Has superado la adversidad. Ahora usas tu experiencia para construir un futuro mejor y quizás ayudar a otros.",
+                className: "stage-rec-3",
+                next: "path_pos_end"
+            }
         };
+
+        let currentState = 'initial';
 
         function updateStory(stateKey) {
             const state = storyStates[stateKey];
             if (!state) return;
+
+            currentState = stateKey;
             stageTitle.textContent = state.title;
             stageText.textContent = state.text;
             characterContainer.className = `character-container relative my-8 ${state.className}`;
+            
             if (state.bgColor) body.style.backgroundColor = state.bgColor;
             if (state.textColor) body.style.color = state.textColor;
+
             if (state.choices) {
                 decisionButtons.classList.remove('hidden');
                 endStoryButtons.classList.add('hidden');
@@ -326,122 +476,183 @@
             }
         }
 
-        // --- Lógica del Simulador (ACTUALIZADA) ---
+        // --- Lógica del Simulador ---
         const ageInput = document.getElementById('age');
         const weightInput = document.getElementById('weight');
         const heightInput = document.getElementById('height');
         const drugTypeInput = document.getElementById('drugType');
         const subjectNameInput = document.getElementById('subjectName');
         const doseInput = document.getElementById('dose');
+        const timeFrameInput = document.getElementById('timeFrame');
+        const experienceInput = document.getElementById('experience');
+        const previousDoseInput = document.getElementById('previousDose');
+        const previousDoseContainer = document.getElementById('previous-dose-container');
+        const doseUnit = document.getElementById('dose-unit');
+        
         const errorMessage = document.getElementById('error-message');
+        const errorText = document.getElementById('error-text');
         const characterSimulator = document.getElementById('character-simulator');
         const statusText = document.getElementById('status');
         const resultTitle = document.getElementById('result-title');
-
-        // Base de datos de drogas con umbrales en gramos (g)
-        // NOTA: Estos valores son para fines educativos y de simulación, NO son consejos médicos.
-        const drugData = {
-            'alcohol': { type: 'depressant', thresholds: { mild: 20, moderate: 40, severe: 60, critical: 80 } }, // g, equiv. a tragos estándar
-            'tabaco': { type: 'stimulant', thresholds: { mild: 2, moderate: 5, severe: 10, critical: 20 } }, // g, equiv. a n° de cigarros
-            'marihuana': { type: 'perturbator', thresholds: { mild: 0.2, moderate: 0.5, severe: 1, critical: 2 } },
-            'cocaina': { type: 'stimulant', thresholds: { mild: 0.1, moderate: 0.2, severe: 0.5, critical: 1 } },
-            'pasta_base': { type: 'stimulant', thresholds: { mild: 0.05, moderate: 0.1, severe: 0.2, critical: 0.4 } },
-            'extasis': { type: 'stimulant', thresholds: { mild: 0.08, moderate: 0.15, severe: 0.3, critical: 0.5 } },
-            'benzodiazepinas': { type: 'depressant', thresholds: { mild: 0.002, moderate: 0.005, severe: 0.01, critical: 0.02 } }, // Dosis muy bajas en g
-            'inhalantes': { type: 'depressant', thresholds: { mild: 1, moderate: 5, severe: 10, critical: 20 } }, // Estimación muy variable
-            'ketamina': { type: 'perturbator', thresholds: { mild: 0.05, moderate: 0.1, severe: 0.25, critical: 0.5 } },
-            'hongos': { type: 'perturbator', thresholds: { mild: 1, moderate: 2.5, severe: 4, critical: 6 } } // Hongos secos
+        const severityScale = document.getElementById('severity-scale');
+        const severityArrow = document.getElementById('severity-arrow');
+        
+        // Configuración centralizada para los niveles de severidad
+        const severityConfig = {
+            critical: { label: 'Crítico', color: '#7f1d1d', index: 0 },
+            severe:   { label: 'Severo', color: '#ef4444', index: 1 },
+            moderate: { label: 'Moderado', color: '#eab308', index: 2 },
+            mild:     { label: 'Leve', color: '#4f46e5', index: 3 },
+            normal:   { label: 'Normal', color: '#334155', index: 4 }
         };
 
-        const effectDescriptions = {
-            stimulant: {
-                normal: (name) => `${name} parece tranquilo/a, con efectos apenas visibles.`,
-                mild: (name) => `${name} muestra signos de euforia leve y aumento de la energía.`,
-                moderate: (name) => `${name} está inquieto/a, con pulso acelerado y habla rápido.`,
-                severe: (name) => `¡Peligro! ${name} muestra paranoia, agitación y riesgo cardiovascular.`,
-                critical: (name) => `¡ESTADO CRÍTICO! ${name} sufre convulsiones y necesita atención médica inmediata.`
-            },
-            depressant: {
-                normal: (name) => `${name} parece tranquilo/a, sin efectos evidentes.`,
-                mild: (name) => `${name} parece relajado/a y desinhibido/a.`,
-                moderate: (name) => `${name} experimenta somnolencia y su coordinación está muy afectada.`,
-                severe: (name) => `¡Peligro! ${name} tiene dificultad para respirar y está semiconsciente.`,
-                critical: (name) => `¡ESTADO CRÍTICO! ${name} ha sufrido una sobredosis con riesgo de paro respiratorio.`
-            },
-            perturbator: {
-                normal: (name) => `${name} parece normal, sin alteraciones perceptibles.`,
-                mild: (name) => `${name} tiene una percepción alterada de los colores y sonidos.`,
-                moderate: (name) => `${name} experimenta alucinaciones y está desorientado/a en tiempo y espacio.`,
-                severe: (name) => `¡Peligro! ${name} sufre un "mal viaje" con pánico y confusión severa.`,
-                critical: (name) => `¡ESTADO CRÍTICO! ${name} está en un estado psicótico agudo, con riesgo para sí mismo/a y otros.`
+        // Factores de potencia relativa (basados en mg, excepto alcohol)
+        const drugFactors = { 
+            tussi: 1.6,
+            alcohol: 0.05, // Muy bajo para compensar unidad (ml) y volumen
+            cocaina: 1.4,
+            pasta_base: 1.8,
+            ketamina: 1.5,
+            clonazepam: 1.0, // Baseline
+            extasis: 1.3,
+            marihuana: 0.7,
+            tabaco: 0.3,
+            fentanilo: 100.0 // Potencia extremadamente alta
+        };
+        const timeFrameFactors = { day: 1, week: 1/7, month: 1/30 };
+
+        // Función para inicializar la escala
+        function setupSeverityScale() {
+            severityScale.innerHTML = '';
+            Object.values(severityConfig).sort((a, b) => a.index - b.index).forEach(level => {
+                // Crear nivel en la escala
+                const levelDiv = document.createElement('div');
+                levelDiv.textContent = level.label;
+                levelDiv.className = 'px-4 py-2 text-center';
+                levelDiv.style.backgroundColor = level.color;
+                severityScale.appendChild(levelDiv);
+            });
+        }
+
+        drugTypeInput.addEventListener('change', (e) => {
+            doseUnit.textContent = e.target.value === 'alcohol' ? 'ml' : 'g';
+        });
+
+        experienceInput.addEventListener('change', (e) => {
+            if (e.target.value === 'experienced') {
+                previousDoseContainer.classList.remove('hidden');
+            } else {
+                previousDoseContainer.classList.add('hidden');
             }
-        };
+        });
 
         window.simulate = function() {
+            // 1. Recopilación de datos
             const age = parseInt(ageInput.value);
             const weight = parseFloat(weightInput.value);
             const height = parseFloat(heightInput.value);
-            const drugKey = drugTypeInput.value;
+            const drugType = drugTypeInput.value;
             const subjectName = subjectNameInput.value.trim();
             const dose = parseFloat(doseInput.value);
+            const timeFrame = timeFrameInput.value;
+            const experience = experienceInput.value;
+            const previousDose = parseFloat(previousDoseInput.value);
 
-            if (!age || !weight || !height || !drugKey || !subjectName || isNaN(dose)) {
+            // 2. Validación
+            if (!age || !weight || !height || !drugType || !subjectName || isNaN(dose) || !timeFrame || !experience) {
+                errorText.textContent = "Por favor, completa todos los campos requeridos.";
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+            if (experience === 'experienced' && isNaN(previousDose)) {
+                errorText.textContent = "Por favor, indica tu dosis anterior aproximada.";
                 errorMessage.classList.remove('hidden');
                 return;
             }
             errorMessage.classList.add('hidden');
 
-            const selectedDrug = drugData[drugKey];
+            // 3. Cálculo de factores
+            const effectiveDose = drugType === 'alcohol' ? dose : dose * 1000; // Convierte g a mg
             const bmi = weight / ((height / 100) ** 2);
-            // Factor de tolerancia: un IMC más alto y más edad aumentan la tolerancia.
-            // Se normaliza para que un adolescente promedio (16 años, IMC 21) tenga un factor cercano a 1.
-            const toleranceFactor = (bmi / 21) * (age / 16);
+            let baseTolerance = (bmi / 22) + (age / 50);
             
-            const adjustedDose = dose / toleranceFactor;
+            let experienceFactor = 1.0;
+            if (experience === 'first_time') {
+                experienceFactor = 0.8;
+            } else if (experience === 'experienced') {
+                const normalizedPrevDose = drugType === 'alcohol' ? previousDose : previousDose * 1000;
+                experienceFactor = 1.0 + Math.log10(1 + normalizedPrevDose / 10);
+            }
             
-            let state = 'normal';
-            if (adjustedDose >= selectedDrug.thresholds.critical) state = 'critical';
-            else if (adjustedDose >= selectedDrug.thresholds.severe) state = 'severe';
-            else if (adjustedDose >= selectedDrug.thresholds.moderate) state = 'moderate';
-            else if (adjustedDose >= selectedDrug.thresholds.mild) state = 'mild';
+            const finalTolerance = baseTolerance * experienceFactor;
+            const drugPotency = drugFactors[drugType] || 1.0;
+            const timeFactor = timeFrameFactors[timeFrame] || 1.0;
+            const effectiveDosePerDay = effectiveDose * timeFactor;
 
-            const description = effectDescriptions[selectedDrug.type][state](subjectName);
+            // 4. Cálculo del puntaje de efecto
+            const effectScore = (effectiveDosePerDay * drugPotency * 10) / (weight * finalTolerance);
             
-            let characterColor = '#334155'; // Normal
-            if (state === 'mild') characterColor = '#4f46e5'; // Mild
-            if (state === 'moderate') characterColor = '#eab308'; // Moderate
-            if (state === 'severe') characterColor = '#ef4444'; // Severe
-            if (state === 'critical') characterColor = '#7f1d1d'; // Critical
+            // 5. Determinar estado y actualizar UI
+            let state;
+            if (effectScore < 5) state = 'normal';
+            else if (effectScore < 10) state = 'mild';
+            else if (effectScore < 20) state = 'moderate';
+            else if (effectScore < 30) state = 'severe';
+            else state = 'critical';
+            
+            const description = {
+                normal: `${subjectName} parece tranquilo/a, con efectos apenas visibles.`,
+                mild: `${subjectName} muestra signos de euforia leve y alteración sensorial.`,
+                moderate: `${subjectName} experimenta mareos, desorientación y alteración de la percepción.`,
+                severe: `¡Peligro! ${subjectName} está en un estado de confusión severa y su coordinación está muy afectada.`,
+                critical: `¡ESTADO CRÍTICO! ${subjectName} ha sufrido una sobredosis y necesita atención médica inmediata.`
+            }[state];
 
-            updateSimulatorUI(state, description, subjectName, characterColor);
+            updateSimulatorUI(state, description, subjectName);
         }
 
-        function updateSimulatorUI(state, description, name, color) {
+        function updateSimulatorUI(state, description, name) {
+            const config = severityConfig[state];
+            if (!config) return;
+
+            // Actualizar personaje
             characterSimulator.className.baseVal = `state-${state}`;
             const figureParts = characterSimulator.querySelectorAll('g#figure > *');
-            figureParts.forEach(part => { part.style.stroke = color; });
+            figureParts.forEach(part => {
+                part.style.stroke = config.color;
+            });
+
+            // Actualizar textos
             resultTitle.textContent = `Resultado para ${name}`;
             statusText.innerHTML = `<p class="font-medium text-lg">${description}</p>`;
+            
+            // Actualizar flecha de la escala
+            const scaleItems = severityScale.children;
+            if (scaleItems.length > 0) {
+                const targetLevelElement = scaleItems[config.index];
+                const newPosition = targetLevelElement.offsetTop + (targetLevelElement.offsetHeight / 2);
+                severityArrow.style.top = `${newPosition}px`;
+                severityArrow.style.borderRightColor = config.color;
+            }
         }
 
-        // --- Lógica de Gráficas (ACTUALIZADA) ---
+        // --- Lógica de Gráficas ---
         function initializeCharts() {
             if (chartsInitialized) return;
             chartsInitialized = true;
-            // Datos actualizados (proyecciones y últimos estudios)
             const prevalenceData = {
-                labels: ['Alcohol', 'Tabaco', 'Marihuana', 'Cocaína', 'Benzodiazepinas'],
+                labels: ['Marihuana', 'Cocaína', 'Pasta Base', 'Tranquilizantes', 'Estimulantes'],
                 datasets: [{
                     label: 'Consumo en el Último Año (%)',
-                    data: [25.5, 18.2, 14.1, 1.5, 2.8],
-                    backgroundColor: ['#3B82F6', '#6B7280', '#10B981', '#F59E0B', '#8B5CF6'],
+                    data: [12.7, 1.4, 0.5, 2.5, 0.6],
+                    backgroundColor: ['#10B981', '#F59E0B', '#EF4444', '#3B82F6', '#6366F1'],
                 }]
             };
             const riskData = {
-                labels: ['Marihuana', 'Cocaína', 'Alcohol (5+ tragos)', 'Tabaco Diario'],
+                labels: ['Marihuana', 'Cocaína', 'Alcohol', 'Tabaco'],
                 datasets: [{
                     label: 'Porcentaje que lo percibe como un GRAN RIESGO (%)',
-                    data: [42.1, 89.5, 60.2, 78.0],
+                    data: [35.5, 87.1, 55.3, 75.0],
                     backgroundColor: 'rgba(239, 68, 68, 0.5)',
                     borderColor: 'rgba(239, 68, 68, 1)',
                     borderWidth: 1.5
@@ -457,37 +668,47 @@
             });
         }
 
-        // --- Control de Flujo y Eventos (sin cambios) ---
+        // --- Control de Flujo y Eventos ---
         startButton.addEventListener('click', () => {
             landingPage.classList.add('hidden');
             storySection.classList.remove('hidden');
             storySection.classList.add('flex');
             updateStory('initial');
         });
+
         [choiceAButton, choiceBButton].forEach(button => {
             button.addEventListener('click', (e) => {
-                updateStory(e.target.getAttribute('data-next'));
+                const nextState = e.target.getAttribute('data-next');
+                if (nextState) updateStory(nextState);
             });
         });
+
         continueToSimButton.addEventListener('click', () => {
             storySection.classList.add('hidden');
             storySection.classList.remove('flex');
             simulatorSection.classList.remove('hidden');
             simulatorSection.classList.add('flex');
-            body.style.backgroundColor = '';
+            body.style.backgroundColor = ''; // Reset background color
             body.style.color = '';
         });
+
         showAnalysisButton.addEventListener('click', () => {
             simulatorSection.classList.add('hidden');
             simulatorSection.classList.remove('flex');
             analysisSection.classList.remove('hidden');
             initializeCharts();
         });
+
         restartButton.addEventListener('click', () => {
             analysisSection.classList.add('hidden');
             landingPage.classList.remove('hidden');
             updateStory('initial');
         });
+
+        // Inicializar la escala al cargar la página
+        setupSeverityScale();
+        // Establecer la posición inicial de la flecha
+        updateSimulatorUI('normal', 'Los resultados de la simulación aparecerán aquí.', 'Sujeto');
     });
     </script>
 </body>
