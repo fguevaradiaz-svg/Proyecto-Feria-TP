@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conciencia y Datos: Una Decisión Puede Cambiarlo Todo</title>
+    
+    <!-- CDN de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- CDN de Chart.js para las gráficas -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- Estilos Generales y de la Historia --- */
+        :root {
+            --color-light-bg: #E8F9FD;
+            --color-dark-bg: #1A202C;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 1s ease-in-out, color 1s ease-in-out;
+        }
+        .character-container {
+            width: 150px;
+            height: 200px;
+            position: relative;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: all 0.5s ease-in-out;
+        }
+        .character-body {
+            width: 100px;
+            height: 150px;
+            background-color: #FDE047; /* Amarillo inicial */
+            border-radius: 50% 50% 15% 15% / 60% 60% 40% 40%;
+            position: relative;
+            z-index: 10;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            transition: all 0.5s ease-in-out;
+        }
+        .goggles {
+            width: 120px;
+            height: 40px;
+            background-color: #374151;
+            border-radius: 20px;
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0 10px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+            transition: all 0.5s ease-in-out;
+        }
+        .eye-container {
+            width: 30px;
+            height: 30px;
+            background-color: #F9FAFB;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            transition: background-color 0.5s ease-in-out;
+        }
+        .pupil {
+            width: 10px;
+            height: 10px;
+            background-color: #111827;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0.3s ease-in-out;
+        }
+        /* Estados del personaje de la historia */
+        .stage-0 .pupil { transform: translate(-50%, -50%) scale(1); }
+        .stage-1 .character-body { background-color: #FBBF24; transform: rotate(2deg); }
+        .stage-1 .pupil { transform: translate(-30%, -60%) scale(1.1); }
+        .stage-2 .character-body { background-color: #F59E0B; transform: rotate(-3deg) scale(0.95); }
+        .stage-2 .goggles { top: 45px; }
+        .stage-2 .pupil { transform: translate(-70%, -40%) scale(1.2); }
+        .stage-3 .character-body { background-color: #D97706; transform: rotate(5deg) scale(0.9); }
+        .stage-3 .goggles { transform: translateX(-50%) rotate(5deg); }
+        .stage-3 .pupil { animation: pupil-shake 0.2s infinite; }
+        .stage-4 .character-body { background-color: #B45309; transform: rotate(-5deg) scale(0.85); opacity: 0.8; }
+        .stage-4 .goggles { top: 50px; transform: translateX(-50%) rotate(-8deg); }
+        .stage-4 .eye-container { background-color: #FECACA; }
+        .stage-5 .character-body { background-color: #78350F; transform: translateY(20px) scale(0.8); opacity: 0.6; box-shadow: none; }
+        .stage-5 .goggles { top: 60px; transform: rotate(45deg); opacity: 0.5; }
+        .stage-5 .eye-container { background-color: #4b5563; }
+        .stage-rec-1 .character-body { background-color: #A7F3D0; }
+        .stage-rec-2 .character-body { background-color: #6EE7B7; }
+        .stage-rec-3 .character-body { background-color: #34D399; }
+        .stage-pos-1 .character-body { background-color: #93C5FD; }
+        .stage-pos-2 .character-body { background-color: #60A5FA; }
+        .stage-pos-3 .character-body { background-color: #3B82F6; }
+
+        @keyframes pupil-shake {
+            0%, 100% { transform: translate(-50%, -50%); }
+            50% { transform: translate(-55%, -45%); }
+        }
+
+        /* --- Estilos del Simulador --- */
+        #character-simulator {
+            transition: transform 0.5s ease-in-out, filter 0.5s ease-in-out;
+        }
+        /* Animaciones de estado del simulador */
+        .state-normal { /* Sin animación */ }
+        .state-mild { animation: sway 4s ease-in-out infinite; }
+        .state-moderate { animation: sway 2s ease-in-out infinite; }
+        .state-severe { animation: shake 0.5s linear infinite; }
+        .state-critical { transform: rotate(90deg) translateY(60px); filter: grayscale(100%); }
+
+        @keyframes sway {
+            0%, 100% { transform: translateX(0) rotate(0); }
+            50% { transform: translateX(10px) rotate(3deg); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-3px); }
+            50% { transform: translateX(3px); }
+            75% { transform: translateX(-3px); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- 1. Sección de Página de Aterrizaje -->
+    <section id="landing-page" class="flex flex-col items-center justify-center min-h-screen p-8 text-center">
+        <h1 class="text-4xl md:text-6xl font-extrabold text-gray-900 mb-6">Una decisión puede cambiar tu vida.</h1>
+        <p class="text-lg md:text-xl text-gray-700 mb-8">Comprende los riesgos, conoce la historia y los datos.</p>
+        <button id="start-button" class="px-8 py-4 text-xl font-semibold text-white bg-blue-500 rounded-full shadow-lg hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-all duration-300 transform hover:scale-105" aria-label="Ver la historia">
+            Comenzar la experiencia
+        </button>
+    </section>
+
+    <!-- 2. Sección de Historia Interactiva -->
+    <section id="story-section" class="hidden min-h-screen p-4 md:p-8 flex-col items-center justify-center text-center">
+        <div id="story-content" class="max-w-2xl w-full">
+            <div class="character-container relative my-8" aria-live="polite" aria-label="Ilustración de un personaje que cambia con la historia">
+                <div class="character-body"></div>
+                <div class="goggles">
+                    <div class="eye-container"><div class="pupil"></div></div>
+                    <div class="eye-container"><div class="pupil"></div></div>
+                </div>
+            </div>
+            <h2 id="stage-title" class="text-3xl md:text-4xl font-bold mb-4"></h2>
+            <p id="stage-text" class="text-lg md:text-xl mb-8"></p>
+            <div id="decision-buttons" class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button id="choice-a" class="px-6 py-3 text-lg font-semibold text-white bg-green-500 rounded-full shadow-md hover:bg-green-600 focus:outline-none focus:ring-4 focus:ring-green-300 transition-all duration-300"></button>
+                <button id="choice-b" class="px-6 py-3 text-lg font-semibold text-white bg-red-500 rounded-full shadow-md hover:bg-red-600 focus:outline-none focus:ring-4 focus:ring-red-300 transition-all duration-300"></button>
+            </div>
+             <div id="end-story-buttons" class="hidden flex flex-col items-center gap-4 mt-8">
+                <button id="continue-to-sim-button" class="px-8 py-4 text-xl font-semibold text-white bg-indigo-500 rounded-full shadow-lg hover:bg-indigo-600 focus:outline-none focus:ring-4 focus:ring-indigo-300 transition-all duration-300 transform hover:scale-105">
+                    Continuar al Simulador
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Sección del Simulador de Efectos Fisiológicos -->
+    <section id="simulator-section" class="hidden min-h-screen p-4 flex items-center justify-center bg-slate-100">
+        <div class="w-full max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+            <!-- Formulario del Simulador -->
+            <div class="bg-white p-6 md:p-8 rounded-2xl shadow-lg">
+                <h1 class="text-2xl md:text-3xl font-bold text-slate-800 mb-1">💊 Simulador de Efectos</h1>
+                <p class="text-slate-500 mb-6">Introduce los datos para ver el resultado.</p>
+                <div id="error-message" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4" role="alert">
+                    <strong class="font-bold">¡Error!</strong>
+                    <span class="block sm:inline">Por favor, completa todos los campos.</span>
+                </div>
+                <div class="space-y-4">
+                    <input type="number" id="age" placeholder="Edad" min="1" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input type="number" id="weight" placeholder="Peso (kg)" min="1" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input type="number" id="height" placeholder="Altura (cm)" min="1" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input type="text" id="subjectName" placeholder="Nombre del sujeto" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <select id="drugType" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="" disabled selected>Selecciona tipo de sustancia</option>
+                        <option value="stimulant">Estimulante</option>
+                        <option value="depressant">Depresor</option>
+                        <option value="hallucinogen">Alucinógeno</option>
+                    </select>
+                    <input type="number" id="dose" placeholder="Dosis (mg)" min="0" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <button onclick="simulate()" class="w-full bg-indigo-600 text-white font-bold p-3 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-300">
+                        Simular
+                    </button>
+                </div>
+            </div>
+            <!-- Resultado del Simulador -->
+            <div class="bg-white p-6 md:p-8 rounded-2xl shadow-lg flex flex-col items-center justify-center text-center">
+                <h2 id="result-title" class="text-xl font-bold text-slate-800 mb-4">Esperando simulación...</h2>
+                <div id="character-container-sim" class="h-48 w-48 flex items-center justify-center">
+                    <svg id="character-simulator" width="100" height="150" viewBox="0 0 100 150" class="state-normal">
+                        <g id="figure" fill="none" stroke="#334155" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+                            <circle id="head" cx="50" cy="25" r="20" class="transition-colors duration-500"/>
+                            <line id="torso" x1="50" y1="45" x2="50" y2="100" class="transition-colors duration-500"/>
+                            <line id="arm-left" x1="50" y1="60" x2="20" y2="90" class="transition-colors duration-500"/>
+                            <line id="arm-right" x1="50" y1="60" x2="80" y2="90" class="transition-colors duration-500"/>
+                            <line id="leg-left" x1="50" y1="100" x2="20" y2="140" class="transition-colors duration-500"/>
+                            <line id="leg-right" x1="50" y1="100" x2="80" y2="140" class="transition-colors duration-500"/>
+                        </g>
+                    </svg>
+                </div>
+                <div id="status" class="mt-4 text-slate-600 min-h-[6em] flex items-center justify-center">
+                    <p>Los resultados de la simulación aparecerán aquí.</p>
+                </div>
+                <button id="show-analysis-button" class="mt-6 px-6 py-3 text-lg font-semibold text-white bg-gray-500 rounded-full shadow-md hover:bg-gray-600 focus:outline-none focus:ring-4 focus:ring-gray-300 transition-all duration-300">
+                    Ver Análisis de Datos
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Sección de Análisis y Datos -->
+    <main id="analysis-section" class="hidden container mx-auto px-4 py-12">
+        <div class="text-center max-w-3xl mx-auto mb-12">
+            <h2 class="text-4xl md:text-5xl font-extrabold text-gray-900 mb-4">La Realidad Detrás de la Simulación</h2>
+            <p class="text-lg text-gray-700">Lo que viste es una simulación, pero se basa en datos y riesgos reales. Como médico, quiero que veas las cifras detrás de la ficción para que tomes decisiones informadas.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="bg-white p-6 rounded-2xl shadow-lg">
+                <h3 class="text-2xl font-bold text-gray-800 mb-4">Consumo del Último Año en Escolares (Chile)</h3>
+                <div class="h-80"><canvas id="prevalenceChart"></canvas></div>
+                <p class="text-sm text-gray-600 mt-4">Fuente: XIII Estudio Nacional de Drogas en Población Escolar (2019), SENDA.</p>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-lg">
+                <h3 class="text-2xl font-bold text-gray-800 mb-4">Percepción de Riesgo</h3>
+                <div class="h-80"><canvas id="riskChart"></canvas></div>
+                <p class="text-sm text-gray-600 mt-4">Porcentaje de escolares que considera de "Gran Riesgo" el uso frecuente de estas sustancias.</p>
+            </div>
+        </div>
+        <div class="mt-12 bg-blue-100 border-l-4 border-blue-500 text-blue-800 p-6 rounded-r-lg shadow-md">
+            <h3 class="text-2xl font-bold mb-2">Reconocer es el Primer Paso</h3>
+            <p class="text-gray-700">Si tú o un amigo están en riesgo, no están solos. Llama al <strong>Fono Drogas y Alcohol de SENDA: 1412</strong>. Es gratuito, anónimo y confidencial.</p>
+        </div>
+        <div class="text-center mt-12">
+            <button id="restart-button" class="px-8 py-4 text-xl font-semibold text-white bg-gray-500 rounded-full shadow-lg hover:bg-gray-600 focus:outline-none focus:ring-4 focus:ring-gray-300 transition-all duration-300 transform hover:scale-105" aria-label="Reiniciar la historia">
+                Reiniciar la Experiencia
+            </button>
+        </div>
+    </main>
+    
+    <footer class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto px-6 py-8 text-center">
+            <p class="font-bold text-lg">La mejor decisión es una decisión informada.</p>
+            <p class="text-sm text-gray-400 mt-2">Fuente: XIII Estudio Nacional de Drogas en Población Escolar (2019), SENDA. La información es poder.</p>
+        </div>
+    </footer>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- Selectores de Elementos ---
+        const startButton = document.getElementById('start-button');
+        const restartButton = document.getElementById('restart-button');
+        const landingPage = document.getElementById('landing-page');
+        const storySection = document.getElementById('story-section');
+        const simulatorSection = document.getElementById('simulator-section');
+        const analysisSection = document.getElementById('analysis-section');
+        const choiceAButton = document.getElementById('choice-a');
+        const choiceBButton = document.getElementById('choice-b');
+        const continueToSimButton = document.getElementById('continue-to-sim-button');
+        const showAnalysisButton = document.getElementById('show-analysis-button');
+        
+        const body = document.body;
+        const characterContainer = document.querySelector('.character-container');
+        const storyContent = document.getElementById('story-content');
+        const stageTitle = document.getElementById('stage-title');
+        const stageText = document.getElementById('stage-text');
+        const decisionButtons = document.getElementById('decision-buttons');
+        const endStoryButtons = document.getElementById('end-story-buttons');
+
+        let chartsInitialized = false;
+
+        // --- Lógica de la Historia ---
+        const storyStates = {
+            'initial': {
+                title: "La Curiosidad y la Presión Social",
+                text: "Un amigo te ofrece algo 'para divertirte'. La curiosidad es grande, pero la decisión es tuya. ¿Qué harás?",
+                className: "stage-0",
+                bgColor: "var(--color-light-bg)",
+                textColor: "#1A202C",
+                choices: [
+                    { text: "Aceptar", next: "path_neg_1", aria: "Aceptar la droga y continuar por el camino negativo." },
+                    { text: "Rechazar", next: "path_pos_1", aria: "Rechazar la droga y elegir un camino positivo." }
+                ]
+            },
+            'path_neg_1': {
+                title: "El Primer Contacto",
+                text: "La sensación es momentánea, pero la puerta al riesgo se abre. El personaje muestra un ligero cambio. ¿Continuar?",
+                className: "stage-1",
+                choices: [
+                    { text: "Continuar consumiendo", next: "path_neg_2" },
+                    { text: "Buscar ayuda ahora", next: "path_rec_1" }
+                ]
+            },
+            'path_neg_2': {
+                title: "Cambios Visibles",
+                text: "El consumo es más frecuente. El cuerpo y la mente sufren. La energía disminuye. ¿Qué sigue?",
+                className: "stage-2",
+                choices: [
+                    { text: "Seguir en el mismo camino", next: "path_neg_3" },
+                    { text: "Intentar dejarlo", next: "path_rec_1" }
+                ]
+            },
+            'path_neg_3': {
+                title: "Aislamiento",
+                text: "Tus amigos y familia notan el cambio. Te alejas de ellos. La sustancia se vuelve tu único refugio.",
+                className: "stage-3",
+                choices: [
+                    { text: "Profundizar en el consumo", next: "path_neg_4" },
+                    { text: "Pedir ayuda desesperadamente", next: "path_rec_2" }
+                ]
+            },
+            'path_neg_4': {
+                title: "Pérdida de Control",
+                text: "Ya no controlas el consumo, él te controla a ti. Tu salud física y mental está en grave peligro.",
+                className: "stage-4",
+                choices: [
+                    { text: "Rendirse a la adicción", next: "path_neg_end" },
+                    { text: "Luchar por última vez", next: "path_rec_3" }
+                ]
+            },
+            'path_neg_end': {
+                title: "Consecuencias Graves",
+                text: "El camino oscuro te ha llevado a un punto crítico. La salud, las relaciones y el futuro están comprometidos. Este es un final, pero no tiene por qué ser el tuyo.",
+                className: "stage-5"
+            },
+            'path_pos_1': {
+                title: "Una Decisión Valiente",
+                text: "Rechazar la oferta te hace sentir fuerte y en control. Has protegido tu bienestar. ¿Qué haces para celebrarlo?",
+                className: "stage-pos-1",
+                choices: [
+                    { text: "Practicar tu hobby favorito", next: "path_pos_2" },
+                    { text: "Hablar con un amigo de confianza", next: "path_pos_2" }
+                ]
+            },
+            'path_pos_2': {
+                title: "Fortaleciendo Vínculos",
+                text: "Inviertes tu tiempo en actividades saludables y relaciones positivas. Te sientes más feliz y con más energía.",
+                className: "stage-pos-2",
+                choices: [
+                    { text: "Fijar nuevas metas personales", next: "path_pos_3" },
+                    { text: "Ayudar a un amigo", next: "path_pos_3" }
+                ]
+            },
+            'path_pos_3': {
+                title: "Un Futuro Brillante",
+                text: "Tus buenas decisiones han construido un presente sólido y un futuro lleno de posibilidades. Eres el dueño de tu vida.",
+                className: "stage-pos-3",
+                next: "path_pos_end"
+            },
+            'path_pos_end': {
+                title: "El Poder de Elegir",
+                text: "Has demostrado que la mejor decisión es cuidarse a uno mismo. Tu camino está lleno de salud y oportunidades.",
+                className: "stage-pos-3"
+            },
+            'path_rec_1': {
+                title: "El Primer Paso a la Recuperación",
+                text: "Admitir que necesitas ayuda es un acto de valentía. Buscas apoyo en amigos, familia o profesionales.",
+                className: "stage-rec-1",
+                choices: [
+                    { text: "Asistir a terapia", next: "path_rec_2" },
+                    { text: "Apoyarse en la familia", next: "path_rec_2" }
+                ]
+            },
+            'path_rec_2': {
+                title: "El Proceso de Sanar",
+                text: "La recuperación es un camino con altibajos, pero cada día es una victoria. Estás recuperando tu vida.",
+                className: "stage-rec-2",
+                choices: [
+                    { text: "Continuar con el tratamiento", next: "path_rec_3" },
+                    { text: "Recaer, pero volver a intentarlo", next: "path_rec_1" }
+                ]
+            },
+            'path_rec_3': {
+                title: "Una Nueva Oportunidad",
+                text: "Has superado la adversidad. Ahora usas tu experiencia para construir un futuro mejor y quizás ayudar a otros.",
+                className: "stage-rec-3",
+                next: "path_pos_end"
+            }
+        };
+
+        let currentState = 'initial';
+
+        function updateStory(stateKey) {
+            const state = storyStates[stateKey];
+            if (!state) return;
+
+            currentState = stateKey;
+            stageTitle.textContent = state.title;
+            stageText.textContent = state.text;
+            characterContainer.className = `character-container relative my-8 ${state.className}`;
+            
+            if (state.bgColor) body.style.backgroundColor = state.bgColor;
+            if (state.textColor) body.style.color = state.textColor;
+
+            if (state.choices) {
+                decisionButtons.classList.remove('hidden');
+                endStoryButtons.classList.add('hidden');
+                choiceAButton.textContent = state.choices[0].text;
+                choiceBButton.textContent = state.choices[1].text;
+                choiceAButton.setAttribute('data-next', state.choices[0].next);
+                choiceBButton.setAttribute('data-next', state.choices[1].next);
+            } else {
+                decisionButtons.classList.add('hidden');
+                endStoryButtons.classList.remove('hidden');
+            }
+        }
+
+        // --- Lógica del Simulador ---
+        const ageInput = document.getElementById('age');
+        const weightInput = document.getElementById('weight');
+        const heightInput = document.getElementById('height');
+        const drugTypeInput = document.getElementById('drugType');
+        const subjectNameInput = document.getElementById('subjectName');
+        const doseInput = document.getElementById('dose');
+        const errorMessage = document.getElementById('error-message');
+        const characterSimulator = document.getElementById('character-simulator');
+        const statusText = document.getElementById('status');
+        const resultTitle = document.getElementById('result-title');
+        const drugFactors = { stimulant: 1.2, depressant: 1.0, hallucinogen: 1.5 };
+
+        window.simulate = function() {
+            const age = parseInt(ageInput.value);
+            const weight = parseFloat(weightInput.value);
+            const height = parseFloat(heightInput.value);
+            const drugType = drugTypeInput.value;
+            const subjectName = subjectNameInput.value.trim();
+            const dose = parseFloat(doseInput.value);
+
+            if (!age || !weight || !height || !drugType || !subjectName || isNaN(dose)) {
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+            errorMessage.classList.add('hidden');
+
+            const bmi = weight / ((height / 100) ** 2);
+            const toleranceFactor = (bmi / 22) + (age / 50);
+            const drugPotency = drugFactors[drugType] || 1.0;
+            const effectScore = (dose * drugPotency) / (weight * toleranceFactor);
+            
+            let state, description, characterColor;
+            
+            if (effectScore < 5) {
+                state = 'normal';
+                description = `${subjectName} parece tranquilo/a, con efectos apenas visibles.`;
+                characterColor = '#334155';
+            } else if (effectScore < 10) {
+                state = 'mild';
+                description = `${subjectName} muestra signos de euforia leve y aumento de la sociabilidad.`;
+                characterColor = '#4f46e5';
+            } else if (effectScore < 20) {
+                state = 'moderate';
+                description = `${subjectName} experimenta mareos, desorientación y alteración de la percepción.`;
+                characterColor = '#eab308';
+            } else if (effectScore < 30) {
+                state = 'severe';
+                description = `¡Peligro! ${subjectName} está en un estado de confusión severa y su coordinación está muy afectada.`;
+                characterColor = '#ef4444';
+            } else {
+                state = 'critical';
+                description = `¡ESTADO CRÍTICO! ${subjectName} ha sufrido una sobredosis y necesita atención médica inmediata.`;
+                characterColor = '#7f1d1d';
+            }
+            updateSimulatorUI(state, description, subjectName, characterColor);
+        }
+
+        function updateSimulatorUI(state, description, name, color) {
+            characterSimulator.className.baseVal = `state-${state}`;
+            const figureParts = characterSimulator.querySelectorAll('g#figure > *');
+            figureParts.forEach(part => {
+                part.style.stroke = color;
+            });
+            resultTitle.textContent = `Resultado para ${name}`;
+            statusText.innerHTML = `<p class="font-medium text-lg">${description}</p>`;
+        }
+
+        // --- Lógica de Gráficas ---
+        function initializeCharts() {
+            if (chartsInitialized) return;
+            chartsInitialized = true;
+            const prevalenceData = {
+                labels: ['Marihuana', 'Cocaína', 'Pasta Base', 'Tranquilizantes', 'Estimulantes'],
+                datasets: [{
+                    label: 'Consumo en el Último Año (%)',
+                    data: [12.7, 1.4, 0.5, 2.5, 0.6],
+                    backgroundColor: ['#10B981', '#F59E0B', '#EF4444', '#3B82F6', '#6366F1'],
+                }]
+            };
+            const riskData = {
+                labels: ['Marihuana', 'Cocaína', 'Alcohol', 'Tabaco'],
+                datasets: [{
+                    label: 'Porcentaje que lo percibe como un GRAN RIESGO (%)',
+                    data: [35.5, 87.1, 55.3, 75.0],
+                    backgroundColor: 'rgba(239, 68, 68, 0.5)',
+                    borderColor: 'rgba(239, 68, 68, 1)',
+                    borderWidth: 1.5
+                }]
+            };
+            new Chart(document.getElementById('prevalenceChart').getContext('2d'), {
+                type: 'bar', data: prevalenceData,
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+            new Chart(document.getElementById('riskChart').getContext('2d'), {
+                type: 'bar', data: riskData,
+                options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } } }
+            });
+        }
+
+        // --- Control de Flujo y Eventos ---
+        startButton.addEventListener('click', () => {
+            landingPage.classList.add('hidden');
+            storySection.classList.remove('hidden');
+            storySection.classList.add('flex');
+            updateStory('initial');
+        });
+
+        [choiceAButton, choiceBButton].forEach(button => {
+            button.addEventListener('click', (e) => {
+                const nextState = e.target.getAttribute('data-next');
+                if (nextState) updateStory(nextState);
+            });
+        });
+
+        continueToSimButton.addEventListener('click', () => {
+            storySection.classList.add('hidden');
+            storySection.classList.remove('flex');
+            simulatorSection.classList.remove('hidden');
+            simulatorSection.classList.add('flex');
+            body.style.backgroundColor = ''; // Reset background color
+            body.style.color = '';
+        });
+
+        showAnalysisButton.addEventListener('click', () => {
+            simulatorSection.classList.add('hidden');
+            simulatorSection.classList.remove('flex');
+            analysisSection.classList.remove('hidden');
+            initializeCharts();
+        });
+
+        restartButton.addEventListener('click', () => {
+            analysisSection.classList.add('hidden');
+            landingPage.classList.remove('hidden');
+            updateStory('initial');
+        });
+    });
+    </script>
+</body>
+</html>
